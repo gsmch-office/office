@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>식당 목장 테이블 신청</title>
+<meta name="claude:search" content="교회 식당의 목장모임 테이블을 반기마다 신청하고 추첨 결과를 본인만 확인하는 시험용 화면입니다. 주일 타임별 50개 테이블 현황판, 테이블 QR 출석, 불참 신고, 빈자리 당일 신청, 담당자 관리 화면이 있습니다. 좌석 예약, 테이블 추첨, 출석부 같은 도구입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 사무국 업무 도구, 큰 글씨·버튼 적게
+   IDEA: 식당 좌석 배치판 — 테이블 칸에 이름표를 꽂는 판
+   PICTURE: 45칸 테이블 격자가 곧 화면의 그림
+   COLOUR/TYPE: 알루미늄 바탕, 검정 글자, 주황 포인트 / Geist + Noto Sans KR
+   LAYOUT: 위 탭 줄 → 한 칸짜리 화면, 모바일 우선 */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#d3d6da,#30333a);--acc:#ff4f00;--ok:light-dark(#0a7d4f,#3ccf8e);--warn:light-dark(#b45309,#f5a524);--free:light-dark(#fff3ec,#2a1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;text-wrap:balance;margin:0 0 8px}h1{font-size:clamp(26px,4vw,36px)}h2{font-size:21px}
+.wrap{max-width:980px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--ink);color:var(--bg)}.top .wrap{padding-bottom:14px}
+.top p{margin:0;opacity:.8;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+nav a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:10px;border:1px solid #ffffff30;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.test{background:var(--acc);color:#fff;font-size:13px;text-align:center;padding:6px}
+</style>
+<div class="test">시험용 화면 · 데이터는 이 브라우저에만 저장되며, 목장·이름은 예시입니다</div>
+<header class="top"><div class="wrap">
+<h1>식당 목장 테이블</h1>
+<p>일반 구역 4타임 · 교직원식사 구역 2타임 · 8인석 1~45번 · 4인석 ①~⑤</p>
+<nav id="nav"><a href="#board">현황판·당일 신청</a><a href="#apply">신청</a><a href="#my">내 신청(결과)</a><a href="#admin" id="navAd" hidden>관리</a></nav>
+</div></header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+label{display:block;font-weight:500;margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+button{font:inherit;font-weight:700;min-height:46px;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button.sub{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.msg{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--free);display:none}.msg.show{display:block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.t{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);min-height:78px;font-size:13px;line-height:1.3;text-align:left;color:var(--ink);font-weight:400}
+.t b{display:block;font-size:15px}.t small{color:var(--mute)}
+.t.s4{border-style:dashed}.t:disabled{opacity:1;cursor:default}
+.t.in{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.t.free{background:var(--free);border-color:var(--acc);cursor:pointer}
+.t.walk{border-color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
+.big{font-size:clamp(40px,10vw,72px);font-weight:700;line-height:1}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.scroll{overflow-x:auto}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qrs div{background:#fff;color:#111;border-radius:10px;padding:10px;text-align:center;font-weight:700}
+.qrs canvas,.qrs img{margin:6px auto 0;display:block;width:120px;height:120px}
+dialog{border:0;border-radius:14px;padding:22px;max-width:420px;width:92vw;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.v{display:none}.v.on{display:block}
+.find{display:flex;gap:8px;margin:12px 0 4px}.find input{flex:1}
+.t.hit{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc);animation:blink 1s ease-in-out 3}
+@keyframes blink{50%{box-shadow:0 0 0 6px transparent}}
+#fRes button{min-height:36px;padding:6px 10px;margin:4px 4px 0 0;font-size:14px}
+[hidden]{display:none!important}
+.map{margin-top:16px;display:flex;gap:clamp(12px,3vw,32px);align-items:flex-start}
+.blk{display:grid;gap:6px;position:relative;flex:1}
+.blk.L{grid-template-columns:repeat(3,minmax(0,1fr));flex:3}.blk.R{grid-template-columns:repeat(4,minmax(0,1fr));flex:4}
+.blk>div{min-width:0}.blk .t{width:100%;height:100%;min-height:64px}
+.t.off{background:transparent;border-style:dotted;opacity:.45;color:var(--mute)}
+.freeSeat{display:flex;flex-direction:column;justify-content:center;align-items:center;opacity:.7!important}
+.zoneBox{border:2px dashed #e11d48;border-radius:12px;margin:-4px;pointer-events:none;position:relative;z-index:1}
+.zoneBox span{position:absolute;top:-11px;left:10px;background:var(--bg);color:#e11d48;font-size:12px;font-weight:700;padding:0 6px}
+.blk.L{padding-top:6px}
+@media(max-width:760px){.map{flex-direction:column}.blk{width:100%}}
+
+/* 화면 크기별 조정 */
+.grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.t .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:900px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:700px){
+ .wrap{padding:14px 12px 40px}
+ .top h1{font-size:24px}.top p{font-size:13px}
+ nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}
+ nav a{flex:none;padding:8px 12px;font-size:14px}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-12px;padding:2px 12px;scrollbar-width:none}
+ .tabs button{flex:none;scroll-snap-align:start;padding:8px 12px;font-size:14px;line-height:1.25;white-space:pre-line;text-align:center}
+ .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .card{padding:16px}
+ dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:90vh;overflow:auto}
+}
+@media(max-width:460px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .t{min-height:70px;padding:6px;font-size:12px}.t b{font-size:13px}
+ .legend{gap:8px;font-size:12px}
+ h2{font-size:19px}
+}
+</style>
+<main class="wrap">
+
+<section class="v" id="v-board">
+<h2>현황판 · <span id="bDate"></span></h2>
+<p class="note">주일 당일에 빈자리(주황)를 선택하시면 해당 타임을 신청하실 수 있습니다. 추첨에서 미배정된 목장도 신청 가능합니다.</p>
+<form id="fFind" class="find"><input id="fq" placeholder="내 자리 찾기 · 목장 또는 목자 이름" aria-label="내 자리 찾기"><button>찾기</button></form><div id="fRes" class="note"></div>
+<div class="tabs" id="bTabs"></div><p class="note" id="bZone"></p><div class="msg show" id="bPub">추첨 결과 공개 전입니다. 공개 후 배정된 목장이 표시됩니다.</div>
+<div class="legend"><span><i style="background:var(--card);border:1px solid var(--line)"></i>배정</span><span><i style="background:var(--ok)"></i>출석</span><span><i style="background:var(--acc)"></i>빈자리</span><span><i style="background:var(--warn)"></i>당일 사용</span><span>점선 = 4인석</span></div>
+<div class="map" id="bGrid"></div>
+</section>
+
+<section class="v" id="v-apply">
+<div class="card">
+<h2>반기 테이블 신청</h2>
+<p class="note" id="aPeriod"></p>
+<div class="msg show" id="aNotice"><b>신청 전 유의사항</b><span class="note"> (예시 문구)</span><div id="aNoticeList"></div></div>
+<form id="fApply">
+<div class="row"><div><label for="aGyo">교구</label><input id="aGyo" required placeholder="예: 성남교구"></div>
+<div><label for="aMok">목장 이름</label><input id="aMok" required placeholder="예: 이지영 목장"></div></div>
+<label for="aName">목자 이름</label><input id="aName" required>
+<label for="aPhone">휴대폰 번호</label><input id="aPhone" required inputmode="numeric" placeholder="010-1234-5678">
+<label for="aSlot">구역·타임 (1개)</label><select id="aSlot"></select>
+<div class="row"><div><label for="a8">8인석</label><select id="a8"><option>0</option><option selected>1</option><option>2</option></select></div>
+<div><label for="a4">4인석</label><select id="a4"><option selected>0</option><option>1</option><option>2</option></select></div></div>
+<p class="note">합계 최대 2개까지 같은 타임으로 배정되며, 2개 신청 시 반드시 인접한 테이블로 배정됩니다.</p>
+<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="aAgree" required style="width:22px;min-height:22px"> 위 유의사항을 확인하였습니다</label>
+<div class="btns"><button>신청하기</button></div>
+</form>
+<div class="msg" id="aMsg"></div>
+</div>
+</section>
+
+<section class="v" id="v-my">
+<div class="card">
+<h2>내 신청(결과) 보기</h2>
+<form id="fMy"><div class="row"><div><label for="mName">목자 이름</label><input id="mName" required></div>
+<div><label for="mPin">휴대폰 뒷번호 4자리</label><input id="mPin" required inputmode="numeric" maxlength="4" pattern="\d{4}"></div></div>
+<div class="btns"><button>확인</button></div></form>
+<div id="mOut"></div>
+</div>
+</section>
+
+<section class="v" id="v-table">
+<div class="card" style="text-align:center">
+<p class="note">테이블 QR 출석</p>
+<div class="big" id="cNo"></div>
+<p id="cInfo"></p>
+<form id="fIn" style="text-align:left"><div class="row"><div><label for="cName">목자 이름</label><input id="cName" required></div>
+<div><label for="cPin">휴대폰 뒷번호 4자리</label><input id="cPin" required inputmode="numeric" maxlength="4" pattern="\d{4}"></div></div>
+<div class="btns"><button>출석하기</button></div></form>
+<div class="msg" id="cMsg" style="text-align:left"></div>
+</div>
+</section>
+
+<section class="v" id="v-admin">
+<div class="card" id="adLock"><h2>관리</h2>
+<form id="fAd"><label for="adPw">관리자 비밀번호</label><input id="adPw" type="password" required inputmode="numeric"><p class="note">시험용 비밀번호: 0000</p><div class="btns"><button>열기</button></div></form></div>
+<div id="adBody" hidden>
+<div class="card"><h2>시험용 시각</h2><p class="note">실제 운영 시에는 주일에만 출석·미참석 신고가 가능합니다. 시험 시 아래에서 시각을 선택하십시오.</p>
+<select id="sim"></select></div>
+<div class="card"><h2>추첨</h2><p class="note">추첨 규칙은 기본 틀만 적용된 상태입니다. 2개 신청 목장을 먼저 붙은 테이블에 배정 → 1개 신청 목장 배정. 추첨권 = 1장 + 연속 탈락 횟수.</p>
+<p id="adSum"></p>
+<div class="btns"><button id="bDraw">추첨 실행</button><button class="sub" id="bSample">예시 신청 30건 넣기</button><button class="sub" id="bReset">시험 데이터 지우기</button></div></div>
+<div class="card"><h2>배정표 확인 · 결과 공개</h2><p class="note" id="pubSt"></p><div class="scroll" id="asgTbl"></div><div class="btns"><button id="bPub2">결과 공개</button><button class="sub" id="bUnpub">공개 취소</button></div></div>
+<div class="card"><h2>문자 발송용 명단</h2><div class="btns"><button class="sub" data-copy="sms">명단 복사</button><button class="sub" data-copy="rep">신고용 복사(번호 유지)</button><button class="sub" data-copy="ext">외부용 복사(번호 삭제)</button></div>
+<div class="scroll" id="smsTbl"></div></div>
+<div class="card"><h2>주간 브리핑 미리보기</h2><p class="note">실제 운영 시 매주 일요일 16:30 담당자 메일로 발송됩니다.</p><div id="brief"></div></div>
+<div class="card"><h2>QR 인쇄</h2><p class="note">사무국 사이트 주소로 생성됩니다. 테이블 50장(8인 45 · 4인 5) + 입구 현황보기 1장.</p><div class="btns"><button class="sub" id="bQr">QR 만들기</button></div><div class="qrs" id="qrs"></div></div>
+</div>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="fDlg"></form></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const SITE='https://gsmch-office.github.io/office/seat/';
+const SL=[
+ {id:'R1',name:'1타임',zone:'gen',a:8,b:10},{id:'R2',name:'2타임',zone:'gen',a:10,b:12},
+ {id:'R3',name:'3타임',zone:'gen',a:12,b:14},{id:'R4',name:'4타임',zone:'gen',a:14,b:16},
+ {id:'S1',name:'교직원구역 1타임',zone:'staff',a:9.5,b:11},{id:'S2',name:'교직원구역 2타임',zone:'staff',a:13.5,b:15.5}];
+const CIR=['','①','②','③','④','⑤'];
+const TB=[];for(let i=1;i<=45;i++)TB.push({id:'8-'+i,sz:8,zone:i>=35?'staff':'gen',lb:`8인 ${i}번`});
+for(let i=1;i<=5;i++)TB.push({id:'4-'+i,sz:4,zone:i===5?'staff':'gen',lb:`4인 ${CIR[i]}`});
+const tb=id=>TB.find(t=>t.id===id);
+const hm=h=>`${Math.floor(h)}:${h%1?'30':'00'}`;
+const slotTxt=id=>{const s=SL.find(x=>x.id===id);return`${s.name} (${hm(s.a)}~${hm(s.b)})`};
+// 옆 테이블 (배치도 기준)
+const ADJ=[];const chain=(a,p)=>{for(let i=0;i<a.length-1;i++)ADJ.push([p+a[i],p+a[i+1]])};
+[[1,6,11,16],[2,7,12,17],[3,8,13,18],[4,9,14,19],[5,10,15,20],[1,2,3,4,5],[6,7,8,9,10],[11,12,13,14,15],[16,17,18,19,20],
+ [45,44,43],[42,41,40],[39,38,37],[36,35],[34,33,32],[31,30,29],[28,27,26],[25,24],[23,22,21]].forEach(a=>chain(a,'8-'));
+ADJ.push(['8-35','4-5'],['8-24','4-4'],['8-11','4-2'],['4-2','4-3'],['8-16','4-1'],['4-1','4-2']);
+const NOTICE=['배정받은 테이블과 시간대에 한하여 사용하시기 바랍니다.','사용 후에는 테이블을 정돈하고 의자를 원위치하여 주시기 바랍니다.','음식물 반입은 식당 운영 규정에 따라 주시기 바랍니다.','미참석 시에는 「내 신청(결과)」에서 사유와 함께 미참석 신고를 하여 주시기 바랍니다. 신고된 테이블은 다른 목장에 배정됩니다.','사용 시간 내에 해당 테이블의 QR 코드로 출석을 확인하여 주시기 바랍니다.','자유석은 신청 대상이 아닙니다.'];
+const CFG={announce:{date:'2027-01-24',time:'14:00'},apply:'1월 · 7월 (각 2주)',use:'2월 첫 주일~7월 말 / 8월 첫 주일~1월 말',pw:'0000'};
+const annTxt=()=>{const[y,m,d]=CFG.announce.date.split('-').map(Number);const wd='일월화수목금토'[new Date(y,m-1,d).getDay()];const[h,mi]=CFG.announce.time.split(':').map(Number);
+  return`${y}년 ${m}월 ${d}일(${wd}) ${h<12?'오전':'오후'} ${h>12?h-12:h}시${mi?' '+mi+'분':''}`};
+const KEY='seat-test-v2';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S)S={apps:[],assign:[],week:{},loss:{},sim:0};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const noticeHtml=()=>`<ol style="margin:8px 0 0;padding-left:20px">${NOTICE.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+const digits=p=>String(p).replace(/\D/g,'');
+const pin=p=>digits(p).slice(-4);
+const who=x=>`${x.gyo} · ${x.mok}`;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function sunday(){const d=new Date();if(S.sim)return ymd(d);d.setDate(d.getDate()+((7-d.getDay())%7));return ymd(d)}
+function hour(){if(S.sim)return S.sim;const d=new Date();return d.getDay()===0?d.getHours()+d.getMinutes()/60:-1}
+const active=zone=>{const h=hour();return SL.find(s=>s.zone===zone&&h>=s.a&&h<s.b)};
+const ended=id=>{const h=hour();return h>=SL.find(s=>s.id===id).b};
+const W=()=>(S.week[sunday()]??={});
+
+function cell(slot,t){
+  const a=S.published&&S.assign.find(x=>x.slot===slot&&x.tables.includes(t));const w=W()[slot+'|'+t];
+  if(w&&w.st==='walk')return{st:w.in?'walkin':'walk',who:w};
+  if(a){const ap=S.apps.find(x=>x.id===a.app);if(w&&w.st==='absent')return{st:'free',why:'미참석'};return{st:w&&w.st==='in'?'in':'set',who:ap}}
+  return{st:'free'}}
+
+function board(){
+  $('bDate').textContent=sunday()+' 주일';$('bPub').hidden=!!S.published;
+  if(!board.s){const a=active('gen');board.s=a?a.id:'R1'}const cur=board.s,z=SL.find(s=>s.id===cur).zone;
+  $('bTabs').innerHTML=SL.map(s=>`<button class="${s.id===cur?'on':''}" data-s="${s.id}">${s.name}\n${hm(s.a)}~${hm(s.b)}</button>`).join('');
+  $('bZone').textContent=z==='staff'?'교직원식사 구역 · 8인 35~45번, 4인 ⑤':'일반 구역 · 8인 1~34번, 4인 ①~④ (자유석 제외)';
+  const card=id=>{const t=tb(id);if(t.zone!==z)return`<div class="t off"><b>${mapNo(t)}</b><small>${t.zone==='staff'?'교직원 구역':'일반 구역'}</small></div>`;
+    const c=cell(cur,id);
+    const cls=['t',t.sz===4?'s4':'',c.st==='in'?'in':'',c.st==='free'?'free':'',c.st.startsWith('walk')?'walk':'',board.hit&&board.hit.includes(id)?'hit':''].join(' ');
+    const body=c.st==='free'?`<small>${c.why?'미참석 → ':''}빈자리</small>`:`<span class="nm">${esc(c.who.mok)}</span><small>${esc(c.who.gyo)}${c.st==='in'||c.st==='walkin'?' · 출석':''}</small>`;
+    return`<button class="${cls}" data-t="${id}" ${c.st==='free'?'':'disabled'} title="${esc(t.lb)}"><b>${mapNo(t)}</b>${body}</button>`};
+  const place=(id,r,c)=>`<div style="grid-row:${r};grid-column:${c}">${card(id)}</div>`;
+  let L='<div class="zoneBox" style="grid-row:1/5;grid-column:1/4"><span>교직원식사 구역</span></div>';
+  [[45,44,43],[42,41,40],[39,38,37],[36,35,'4-5'],[34,33,32],[31,30,29],[28,27,26],[25,24,'4-4'],[23,22,21]].forEach((row,r)=>row.forEach((n,c)=>L+=place(typeof n==='number'?'8-'+n:n,r+1,c+1)));
+  let R='';[[5,10,15,20],[4,9,14,19],[3,8,13,18],[2,7,12,17],[1,6,11,16]].forEach((row,r)=>row.forEach((n,c)=>R+=place('8-'+n,r+1,c+1)));
+  R+=place('4-2',6,3)+place('4-1',6,4)+place('4-3',7,3)+'<div class="t off freeSeat" style="grid-row:6/8;grid-column:1/3"><b>자유석</b><small>신청 대상 아님</small></div>';
+  $('bGrid').innerHTML=`<div class="blk L">${L}</div><div class="blk R">${R}</div>`}
+const mapNo=t=>t.sz===4?`4인 ${CIR[+t.id.split('-')[1]]}`:t.id.split('-')[1];
+$('bTabs').onclick=e=>{const s=e.target.closest('button');if(s){board.s=s.dataset.s;board.hit=null;board()}};
+function finds(q){const r=[];
+  (S.published?S.assign:[]).forEach(a=>{const ap=S.apps.find(x=>x.id===a.app);if(ap&&(ap.mok+ap.name+ap.gyo).includes(q)){const ab=a.tables.every(t=>(W()[a.slot+'|'+t]||{}).st==='absent');r.push({slot:a.slot,tables:a.tables,lb:who(ap)+' '+ap.name+(ab?' (이번 주 미참석)':'')})}});
+  Object.entries(W()).forEach(([k,w])=>{if(w.st==='walk'&&(w.mok+w.name+w.gyo).includes(q)){const[sl,t]=k.split('|');r.push({slot:sl,tables:[t],lb:who(w)+' '+w.name+' (당일)'})}});return r}
+function go(f){board.s=f.slot;board.hit=f.tables;board();const el=document.querySelector('.t.hit');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}
+$('fFind').onsubmit=e=>{e.preventDefault();const q=$('fq').value.trim(),o=$('fRes');if(!q){o.textContent='';return}
+  if(!S.published&&!Object.keys(W()).length){o.textContent='추첨 결과 공개 전입니다.';return}
+  const r=finds(q);if(!r.length){o.textContent='일치하는 배정 내역이 없습니다.';board.hit=null;board();return}
+  if(r.length===1){o.textContent=`${r[0].lb} · ${slotTxt(r[0].slot)} · ${r[0].tables.map(t=>tb(t).lb).join(' + ')}`;go(r[0]);return}
+  o.innerHTML='여러 건이 있습니다. 선택하여 주십시오.<br>'+r.map((f,i)=>`<button type="button" class="sub" data-f="${i}">${esc(f.lb)} · ${esc(SL.find(x=>x.id===f.slot).name)}</button>`).join('');
+  o.onclick=ev=>{const b=ev.target.closest('[data-f]');if(b){const f=r[+b.dataset.f];o.textContent=`${f.lb} · ${slotTxt(f.slot)} · ${f.tables.map(t=>tb(t).lb).join(' + ')}`;go(f)}}};
+$('bGrid').onclick=e=>{const b=e.target.closest('.t.free');if(!b)return;const t=b.dataset.t,s=board.s;
+  if(hour()<0)return dlgMsg('당일 신청은 주일 당일에만 가능합니다.');
+  if(ended(s))return dlgMsg('사용 시간이 종료된 타임입니다.');
+  dlg(`<h2>신청 전 유의사항</h2><p class="note">${tb(t).lb} · ${slotTxt(s)} · 예시 문구</p>${noticeHtml()}
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" required style="width:22px;min-height:22px"> 위 유의사항을 확인하였습니다</label>
+  <div class="btns"><button value="ok">다음</button><button class="sub" value="x" formnovalidate>닫기</button></div>`,()=>walkForm(t,s))};
+function walkForm(t,s){
+  dlg(`<h2>${tb(t).lb} 당일 신청</h2><p class="note">${sunday()} · ${slotTxt(s)}</p>
+  <div class="row"><div><label for="wGyo">교구</label><input id="wGyo" required></div><div><label for="wMok">목장 이름</label><input id="wMok" required></div></div>
+  <label for="wName">목자 이름</label><input id="wName" required><label for="wPh">휴대폰 번호</label><input id="wPh" required inputmode="numeric">
+  <div class="btns"><button value="ok">신청</button><button class="sub" value="x" formnovalidate>닫기</button></div>`,()=>{
+    W()[s+'|'+t]={st:'walk',gyo:$('wGyo').value.trim(),mok:$('wMok').value.trim(),name:$('wName').value.trim(),phone:digits($('wPh').value),ts:Date.now()};save();board();
+    dlgMsg(`${tb(t).lb} 테이블 당일 신청이 완료되었습니다. 사용 시간 내에 테이블 QR 코드로 출석을 확인하여 주시기 바랍니다.`)})}
+
+function apply(){$('aNoticeList').innerHTML=noticeHtml();$('aPeriod').textContent=`접수: ${CFG.apply} · 사용: ${CFG.use} · 시험 기간에는 상시 신청 가능`;
+  const g=z=>SL.filter(s=>s.zone===z).map(s=>`<option value="${s.id}">${slotTxt(s.id)}</option>`).join('');
+  $('aSlot').innerHTML=`<optgroup label="일반 구역 (8인 1~34번 · 4인 ①~④)">${g('gen')}</optgroup><optgroup label="교직원식사 구역 (8인 35~45번 · 4인 ⑤)">${g('staff')}</optgroup>`}
+$('fApply').onsubmit=e=>{e.preventDefault();const n8=+$('a8').value,n4=+$('a4').value,m=$('aMsg'),slot=$('aSlot').value;m.classList.add('show');
+  if(n8+n4<1||n8+n4>2){m.textContent='테이블은 합계 1~2개까지 신청하실 수 있습니다.';return}
+  if(SL.find(s=>s.id===slot).zone==='staff'&&n4>1){m.textContent='교직원식사 구역의 4인석은 1개(⑤)뿐입니다.';return}
+  const ph=digits($('aPhone').value);if(ph.length<10){m.textContent='휴대폰 번호를 확인하여 주시기 바랍니다.';return}
+  const gyo=$('aGyo').value.trim(),mok=$('aMok').value.trim();if(S.apps.some(a=>a.gyo===gyo&&a.mok===mok)){m.textContent='이미 신청이 접수된 목장입니다.';return}
+  S.apps.push({id:Date.now(),gyo,mok,name:$('aName').value.trim(),phone:ph,slot,n8,n4,ts:Date.now()});save();
+  m.textContent=`${gyo} · ${mok} 신청이 접수되었습니다 (${slotTxt(slot)}, 8인 ${n8}개 · 4인 ${n4}개). 결과는 「내 신청(결과)」에서 확인하실 수 있습니다.`;e.target.reset()};
+
+$('fMy').onsubmit=e=>{e.preventDefault();my($('mName').value.trim(),$('mPin').value)};
+function my(name,p){const list=S.apps.filter(a=>a.name===name&&pin(a.phone)===p);const o=$('mOut');
+  const walks=Object.entries(W()).filter(([k,w])=>w.st==='walk'&&w.name===name&&pin(w.phone)===p);
+  if(!list.length&&!walks.length){o.innerHTML='<div class="msg show">신청 내역이 없습니다. 목자 이름과 휴대폰 뒷번호 4자리를 확인하여 주시기 바랍니다.</div>';return}
+  o.innerHTML=list.map(ap=>{const a=S.assign.find(x=>x.app===ap.id);
+    const dt=new Date(ap.ts),info=`${slotTxt(ap.slot)} · 8인 ${ap.n8}개${ap.n4?' + 4인 '+ap.n4+'개':''} · ${dt.getMonth()+1}월 ${dt.getDate()}일 ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')} 접수`;
+    if(!S.published)return`<div class="msg show"><b>${esc(who(ap))}</b><br>${info}<br>신청이 접수되었습니다. 추첨 결과는 ${annTxt()}부터 확인하실 수 있습니다.</div>`;
+    if(!a)return`<div class="msg show"><b>${esc(who(ap))}</b><br>${info}<br>이번 추첨에서는 배정되지 않았습니다. 다음 추첨 시 우선 배정 확률이 높아지며, 매 주일 현황판의 빈자리는 당일 신청하실 수 있습니다.</div>`;
+    const short=a.tables.length<ap.n8+ap.n4?' (1개 배정)':'';
+    const abs=a.tables.every(t=>(W()[ap.slot+'|'+t]||{}).st==='absent');
+    return`<div class="msg show"><b>${esc(who(ap))} 배정 확정</b><br>${slotTxt(ap.slot)} · <b>${a.tables.map(t=>tb(t).lb).join(' + ')}</b>${short}<br><span class="note">매주 주일 같은 테이블 · 같은 타임</span>
+    <div class="btns">${abs?`<span>이번 주일(${sunday()}) 미참석 신고 완료</span>`:`<button class="sub" data-abs="${ap.id}">이번 주일 미참석 신고</button>`}</div></div>`}).join('')+
+    walks.map(([k,w])=>{const[s,t]=k.split('|');return`<div class="msg show">당일 신청: ${tb(t).lb} · ${slotTxt(s)}</div>`}).join('');
+  my.who=[name,p]}
+$('mOut').onclick=e=>{const b=e.target.closest('[data-abs]');if(!b)return;const ap=S.apps.find(x=>x.id==b.dataset.abs);const a=S.assign.find(x=>x.app===ap.id);
+  if(ended(ap.slot))return dlgMsg('사용 시간이 종료된 타임은 미참석 신고를 하실 수 없습니다.');
+  dlg(`<h2>미참석 신고</h2><p class="note">${sunday()} · ${slotTxt(ap.slot)} · ${a.tables.map(t=>tb(t).lb).join(', ')}</p><label for="rs">미참석 사유</label><textarea id="rs" required rows="3"></textarea>
+  <p class="note">신고 즉시 해당 테이블은 빈자리로 전환되어 다른 목장이 사용할 수 있습니다.</p><div class="btns"><button value="ok">신고하기</button><button class="sub" value="x" formnovalidate>닫기</button></div>`,()=>{
+    a.tables.forEach(t=>W()[ap.slot+'|'+t]={st:'absent',reason:$('rs').value.trim(),ts:Date.now()});save();my(...my.who)})};
+
+function table(id){const t=tb(id);$('cNo').textContent=t.lb;const s=active(t.zone);
+  $('cInfo').textContent=s?`현재 ${slotTxt(s.id)}`:'현재 사용 시간이 아닙니다';$('fIn').dataset.t=id;$('cMsg').classList.remove('show')}
+$('fIn').onsubmit=e=>{e.preventDefault();const t=e.target.dataset.t,s=active(tb(t).zone),m=$('cMsg');m.classList.add('show');
+  if(!s){m.textContent='현재는 출석 확인 시간이 아닙니다. 배정된 타임의 사용 시간 내에 QR 코드를 스캔하여 주시기 바랍니다.';return}
+  const name=$('cName').value.trim(),p=$('cPin').value,c=cell(s.id,t),k=s.id+'|'+t;
+  if(c.st==='free'){m.textContent=`이 테이블은 ${slotTxt(s.id)}에 배정된 목장이 없습니다. 현황판에서 당일 신청 후 이용하여 주시기 바랍니다.`;return}
+  if(c.who.name!==name||pin(c.who.phone)!==p){m.textContent='해당 테이블·시간대에 배정된 목자 정보와 일치하지 않습니다.';return}
+  if(c.st.startsWith('walk'))W()[k].in=Date.now();else W()[k]={st:'in',ts:Date.now()};save();
+  m.textContent=`${who(c.who)} 출석이 확인되었습니다. (${new Date().toTimeString().slice(0,5)})`};
+
+// 추첨 틀: 추첨권 = 1 + 연속 탈락, 2개 신청 목장 먼저 인접 테이블 배정
+function draw(){S.assign=[];
+  for(const sl of SL){const free=new Set(TB.filter(t=>t.zone===sl.zone).map(t=>t.id));
+    const ord=S.apps.filter(a=>a.slot===sl.id).map(a=>({a,k:Math.random()**(1/(1+(S.loss[a.phone]||0)))})).sort((x,y)=>y.k-x.k).map(x=>x.a);
+    const take=(ap,ts)=>{ts.forEach(t=>free.delete(t));S.assign.push({app:ap.id,slot:sl.id,tables:ts})};
+    const one=n=>[...free].find(t=>tb(t).sz===n);
+    for(const ap of ord.filter(a=>a.n8+a.n4===2)){const want=(ap.n8===2?[8,8]:ap.n4===2?[4,4]:[4,8]).join();
+      const pair=ADJ.find(([x,y])=>free.has(x)&&free.has(y)&&[tb(x).sz,tb(y).sz].sort().join()===want);
+      if(pair)take(ap,pair);else{const t=one(ap.n8?8:4)||one(ap.n8?4:8);if(t)take(ap,[t])}}
+    for(const ap of ord.filter(a=>a.n8+a.n4===1)){const t=one(ap.n8?8:4);if(t)take(ap,[t])}}
+  S.apps.forEach(a=>{S.loss[a.phone]=S.assign.some(x=>x.app===a.id)?0:(S.loss[a.phone]||0)+1});
+  S.drawn=Date.now();S.published=false;save()}
+
+function admin(ok){$('adLock').hidden=ok;$('adBody').hidden=!ok;if(!ok)return;
+  const opts=[[0,'실제 시각'],[9,'09:00'],[10.25,'10:15'],[11.5,'11:30'],[13,'13:00'],[14,'14:00'],[15,'15:00']];
+  $('sim').innerHTML=opts.map(([v,l])=>{const h=v,act=v?SL.filter(s=>h>=s.a&&h<s.b).map(s=>s.name).join(', '):'';return`<option value="${v}" ${S.sim===v?'selected':''}>${l}${act?' — '+act:''}</option>`}).join('');
+  const won=S.assign.length;$('adSum').textContent=`신청 ${S.apps.length}건 · 배정 ${won}건 · 미배정 ${S.drawn?S.apps.length-won:'-'}건 · ${S.drawn?'추첨 완료':'추첨 전'}`;
+  const rows=sms();$('smsTbl').innerHTML=rows.length?`<table><tr><th>교구·목장</th><th>목자</th><th>휴대폰</th><th>결과</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</table>`:'<p class="note">신청 내역이 없습니다.</p>';
+  $('pubSt').textContent=!S.drawn?'추첨 전입니다.':S.published?'공개됨 — 목자들이 「내 신청(결과)」와 현황판에서 확인할 수 있습니다.':'공개 전 — 배정표를 확인·수정한 뒤 「결과 공개」를 누르십시오.';
+  $('bPub2').hidden=!S.drawn||S.published;$('bUnpub').hidden=!S.published;
+  $('asgTbl').innerHTML=S.drawn?`<table><tr><th>구역·타임</th><th>교구·목장</th><th>목자</th><th>테이블 (변경 가능)</th><th></th></tr>${S.assign.map((a,i)=>{const ap=S.apps.find(x=>x.id===a.app);const z=SL.find(x=>x.id===a.slot).zone;
+    const used=new Set(S.assign.filter(x=>x.slot===a.slot).flatMap(x=>x.tables));
+    const sel=(t,j)=>`<select data-a="${i}" data-j="${j}" aria-label="테이블">${TB.filter(x=>x.zone===z&&x.sz===tb(t).sz&&(x.id===t||!used.has(x.id))).map(x=>`<option value="${x.id}" ${x.id===t?'selected':''}>${x.lb}</option>`).join('')}</select>`;
+    return`<tr><td>${esc(SL.find(x=>x.id===a.slot).name)}</td><td>${esc(who(ap))}</td><td>${esc(ap.name)}</td><td>${a.tables.map(sel).join(' ')}</td><td><button class="sub" data-del="${i}">배정 취소</button></td></tr>`}).join('')}</table>`:'';
+  brief()}
+function sms(){return S.apps.map(ap=>{const a=S.assign.find(x=>x.app===ap.id);
+  return[who(ap),ap.name,ap.phone.replace(/(\d{3})(\d{3,4})(\d{4})/,'$1-$2-$3'),!S.drawn?'추첨 전':!S.published?(a?'공개 전(배정)':'공개 전(미배정)'):a?`배정 ${slotTxt(ap.slot)} ${a.tables.map(t=>tb(t).lb).join('·')}`:'미배정']})}
+function brief(){const w=W();let set=0,inn=0,abs=[],walk=0;
+  S.assign.forEach(a=>a.tables.forEach(t=>{set++;const x=w[a.slot+'|'+t]||{};if(x.st==='in')inn++;if(x.st==='absent')abs.push(`${slotTxt(a.slot)} ${tb(t).lb} — ${x.reason}`)}));
+  Object.values(w).forEach(x=>{if(x.st==='walk')walk++});
+  $('brief').innerHTML=`<p><b>${sunday()} 주일</b><br>배정 ${set}개 · 출석 ${inn}개 · 미참석 신고 ${abs.length}개 · 미출석 ${set-inn-abs.length}개 · 당일 사용 ${walk}개</p>${abs.length?'<p>미참석 사유<br>'+abs.map(esc).join('<br>')+'</p>':''}`}
+$('fAd').onsubmit=e=>{e.preventDefault();if($('adPw').value===CFG.pw){admin.ok=true;admin(true)}else dlgMsg('비밀번호가 일치하지 않습니다.')};
+$('sim').onchange=e=>{S.sim=+e.target.value;save();board.s=null;admin(true)};
+const doDraw=()=>{draw();admin(true);dlgMsg('추첨이 완료되었습니다. 배정표를 확인한 뒤 「결과 공개」를 누르십시오.')};
+$('bDraw').onclick=()=>{if(!S.apps.length)return dlgMsg('신청 내역이 없습니다.');
+  if(S.drawn)return dlg(`<p>이미 추첨한 결과가 있습니다. 다시 추첨하면 기존 배정과 공개 상태가 모두 초기화됩니다. 진행하시겠습니까?</p><div class="btns"><button value="ok">다시 추첨</button><button class="sub" value="x">취소</button></div>`,doDraw);doDraw()};
+$('bPub2').onclick=()=>dlg(`<p>추첨 결과를 공개하시겠습니까? 공개 즉시 「내 신청(결과)」와 현황판에 표시됩니다.</p><div class="btns"><button value="ok">공개</button><button class="sub" value="x">취소</button></div>`,()=>{S.published=Date.now();save();admin(true);dlgMsg('결과가 공개되었습니다. 문자 발송용 명단으로 안내 문자를 보내 주십시오.')});
+$('bUnpub').onclick=()=>{S.published=false;save();admin(true)};
+$('asgTbl').onchange=e=>{const t=e.target.closest('select[data-a]');if(!t)return;const a=S.assign[+t.dataset.a];a.tables[+t.dataset.j]=t.value;save();admin(true)};
+$('asgTbl').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const a=S.assign[+b.dataset.del];const ap=S.apps.find(x=>x.id===a.app);
+  dlg(`<p>${esc(who(ap))}의 배정을 취소하시겠습니까?</p><div class="btns"><button value="ok">배정 취소</button><button class="sub" value="x">닫기</button></div>`,()=>{S.assign.splice(+b.dataset.del,1);save();admin(true)})};
+$('bSample').onclick=()=>{const nm='김이박최정강조윤장임',gy=['성남교구','경기남교구','경기북교구','서울교구','갈렙교회'];
+  for(let i=0;i<30;i++){const ph='010'+String(10000000+Math.floor(Math.random()*89999999));const sl=SL[i%6].id,two=i%7===0;
+    S.apps.push({id:Date.now()+i,gyo:gy[i%5],mok:`예시${i+1} 목장`,name:nm[i%10]+'목자'+(i+1),phone:ph,slot:sl,n8:two?(i%2?1:2):(i%9===0?0:1),n4:two?(i%2?1:0):(i%9===0?1:0),ts:Date.now()})}
+  save();admin(true);dlgMsg('예시 신청 30건이 입력되었습니다. 이름 예: 김목자1 (뒷번호는 문자 발송용 명단에서 확인)')};
+$('bReset').onclick=()=>{S={apps:[],assign:[],week:{},loss:{},sim:0};save();admin(true)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;
+  const rows=sms();const head=k==='ext'?'교구·목장,목자,결과':'교구·목장,목자,휴대폰,결과';
+  const txt=[head,...rows.map(r=>(k==='ext'?[r[0],r[1],r[3]]:r).join(','))].join('\n');
+  navigator.clipboard.writeText(txt).then(()=>dlgMsg('복사되었습니다. 엑셀 또는 문자 발송 화면에 붙여 넣으십시오.'),()=>dlgMsg('복사 기능을 사용할 수 없습니다. 표를 직접 선택하여 복사하여 주십시오.'))});
+$('bQr').onclick=()=>{const box=$('qrs');box.innerHTML='';if(!window.QRCode)return dlgMsg('QR 생성 도구를 불러오지 못했습니다.');
+  const add=(label,url)=>{const d=document.createElement('div');d.textContent=label;box.appendChild(d);new QRCode(d,{text:url,width:240,height:240})};
+  add('현황보기 (입구)',SITE+'#board');TB.forEach(t=>add(t.lb,SITE+'#table-'+t.id))};
+
+const dl=$('dlg');let onOk=null;
+function dlg(html,ok){$('fDlg').innerHTML=html;onOk=ok;dl.showModal()}
+function dlgMsg(t){dlg(`<p>${esc(t)}</p><div class="btns"><button value="x">확인</button></div>`,null)}
+$('fDlg').onsubmit=e=>{e.preventDefault();const ok=e.submitter&&e.submitter.value==='ok',f=onOk;onOk=null;dl.close();if(ok&&f)f()};
+
+function route(){const h=location.hash.slice(1)||'board';const m=h.match(/^table-([48]-\d+)$/);
+  const v=m&&tb(m[1])?'table':(['board','apply','my','admin'].includes(h)?h:'board');
+  document.querySelectorAll('.v').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  // 시험 기간: 관리 탭 표시 (운영 전 숨김으로 전환)
+  $('navAd').hidden=false;
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  if(v==='my'&&!S.published)dlg(`<h2>추첨 결과 발표 안내</h2><p>추첨 결과는 <b>${annTxt()}</b>부터 확인하실 수 있습니다.</p><p class="note">발표 전에는 신청 접수 여부만 확인됩니다. (발표 일시는 예시)</p><div class="btns"><button value="x">확인</button></div>`,null);
+  if(v==='board')board();if(v==='apply')apply();if(v==='admin')admin(!!admin.ok);if(v==='table')table(m[1])}
+addEventListener('hashchange',route);route();
+}
+
+</script>
+</body>
+</html>
