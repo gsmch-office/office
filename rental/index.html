@@ -33,6 +33,17 @@ h1{font-size:23px;font-weight:700;margin:0}
 .body{padding-block:18px 40px}
 .banner{background:var(--warn-soft);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .main{display:grid;gap:14px}
+.stock{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.stock h2{margin:0;font-size:16px}
+.stk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 16px;font-size:14px;align-items:center}
+.stk.stk6{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto auto auto auto}
+.stk .h{color:var(--muted);font-size:12.5px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.stk .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stk .can{font-weight:700;color:var(--good)} .stk .can.low{color:var(--warn)} .stk .can.zero{color:var(--bad)}
+.stock .tip{font-size:12.5px;color:var(--muted)}
+.ihint{grid-column:1/-1;font-size:12.5px;color:var(--good);margin:-2px 0 2px 2px}
+.ihint.over{color:var(--bad);font-weight:600}
+@media (max-width:520px){.stk.stk6{grid-template-columns:minmax(0,1fr) auto auto auto;font-size:13px}.stk6 .opt{display:none}}
 .view-apply .admin-only,.view-admin .apply-only,.view-apply .nav{display:none!important}
 .apply-wrap{max-width:560px;width:100%;margin:0 auto;display:grid;gap:12px}
 .apply-wrap .note{font-size:13px;color:var(--muted);text-align:center}
@@ -137,6 +148,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   <div class="banner" id="banner" hidden></div>
   <div class="main">
     <div class="apply-wrap apply-only">
+    <section class="stock" id="stockBox" hidden><h2>물품 현황</h2><div class="stk" id="stk"></div><div class="tip">신청할 때 대여일·반납 예정일을 넣으면 그 기간에 빌릴 수 있는 수량이 물품 아래에 나와요.</div></section>
     <div class="mode view" role="group" aria-label="할 일"><button type="button" id="vApply" aria-pressed="true">대여 신청</button><button type="button" id="vReturn" aria-pressed="false">반납 신고</button></div>
     <div class="rbox" id="rbox" hidden>
       <h2>반납 신고</h2>
@@ -179,6 +191,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <div class="msg" id="msg2" role="status" style="flex-basis:100%"></div>
     </div>
 
+    <section class="stock admin-only" id="stockBox2" hidden><h2>물품 현황 <span class="tip">(전체 수량은 구글 시트 「물품목록」 탭에서 고쳐요)</span></h2><div class="stk stk6" id="stk2"></div></section>
+
     <section class="admin-only">
       <div class="listhead">
         <div class="tabs" role="tablist">
@@ -216,11 +230,36 @@ const remain=r=>{const u=usedOf(r.rlog);return parse(r.items).map(i=>{const x=Ma
 const left=r=>remain(r).reduce((a,i)=>a+i.qty,0);
 const partial=r=>!!r.rlog&&r.status!=="반납 완료";
 
+/* 물품 현황 (2026.12.16): 시트 「물품목록」 전체 수량 − 대여 중·예약 = 빌릴 수 있는 수량 */
+let stock=[];
+const unitOf=it=>{const s=stock.find(x=>x.item===it);return s&&s.unit||"개"};
+const sumSt=(item,st)=>rows.filter(r=>r.status===st).reduce((a,r)=>a+remain(r).filter(x=>x.item===item).reduce((b,x)=>b+x.qty,0),0);
+function canFor(item,from,to){const s=stock.find(x=>x.item===item);if(!s||s.total==null)return null;let u=0;
+  rows.forEach(r=>{if(r.status!=="대여 중"&&r.status!=="대기")return;const end=r.status==="대여 중"&&(!r.due||r.due<TODAY)?"9999-12-31":(r.due||"9999-12-31");if((r.out||"0000")>to||end<from)return;remain(r).forEach(x=>{if(x.item===item)u+=x.qty})});
+  return Math.max(0,s.total-u)}
+function canCell(s){const c=canFor(s.item,TODAY,TODAY),u=s.unit||"개";if(c==null)return el("span","n","—");return el("span","n can"+(c===0?" zero":c<=s.total*0.2?" low":""),c+u)}
+function renderStock(){const a=$("stk"),b=$("stk2");a.textContent="";b.textContent="";$("stockBox").hidden=$("stockBox2").hidden=!stock.length;
+  a.append(el("span","h","물품"),el("span","h n","전체"),el("span","h n","지금 빌릴 수 있음"));
+  [["물품",""],["보관 위치"," opt"],["전체"," n"],["대여 중"," n"],["예약"," n opt"],["빌릴 수 있음"," n"]].forEach(([t,c])=>b.append(el("span","h"+c,t)));
+  stock.forEach(s=>{const u=s.unit||"개",tot=s.total==null?"미입력":s.total+u;
+    a.append(el("span","",s.item),el("span","n",tot),canCell(s));
+    b.append(el("span","",s.item),el("span","opt",s.place||"—"),el("span","n",tot),el("span","n",sumSt(s.item,"대여 중")+u),el("span","n opt",sumSt(s.item,"대기")+u),canCell(s))})}
+function span_(){const from=$("out").value||TODAY;return{from,to:$("due").value&&$("due").value>=from?$("due").value:from}}
+function hints(){const{from,to}=span_(),sum={};
+  document.querySelectorAll(".irow").forEach(r=>{const n=r.querySelector(".nm").value.trim(),q=Math.max(1,parseInt(r.querySelector(".qt").value)||1);if(n)sum[n]=(sum[n]||0)+q});
+  document.querySelectorAll(".irow").forEach(r=>{const h=r.querySelector(".ihint");if(!h)return;const n=r.querySelector(".nm").value.trim(),c=n?canFor(n,from,to):null;
+    if(c==null){h.hidden=true;return}const s=stock.find(x=>x.item===n),u=s.unit||"개";h.hidden=false;
+    const when=$("due").value?"그 기간에":"대여일에";
+    if(sum[n]>c){h.className="ihint over";h.textContent="⚠ "+when+" 빌릴 수 있는 수량은 "+c+u+"이에요 (전체 "+s.total+u+")"}
+    else{h.className="ihint";h.textContent=when+" 빌릴 수 있음 "+c+u+" (전체 "+s.total+u+")"}})}
+function overMsg(){const{from,to}=span_(),sum={};parse(itemsText()).forEach(i=>sum[i.item]=(sum[i.item]||0)+i.qty);
+  return Object.keys(sum).map(k=>{const c=canFor(k,from,to);return c!=null&&sum[k]>c?k+"은(는) 그 기간에 "+c+unitOf(k)+"까지 빌릴 수 있어요":""}).filter(Boolean).join(" / ")}
+
 function setMode(m){mode=m;$("mNow").setAttribute("aria-pressed",m==="now");$("mWait").setAttribute("aria-pressed",m==="wait");
   $("fTitle").textContent=m==="now"?"대여 신청":"예약 신청";$("lOut").textContent=m==="now"?"대여일":"대여일";$("save").textContent=m==="now"?"신청하기":"예약하기";if(m==="wait"&&$("out").value<=TODAY){const d=new Date();d.setDate(d.getDate()+1);$("out").value=ymd(d)}}
 $("mNow").onclick=()=>setMode("now");$("mWait").onclick=()=>setMode("wait");
 
-function chips(){const set=new Set(["테이블보","볼펜"]);rows.forEach(r=>parse(r.items).forEach(i=>set.add(i.item)));
+function chips(){const set=new Set(["테이블보","볼펜"]);stock.forEach(s=>set.add(s.item));rows.forEach(r=>parse(r.items).forEach(i=>set.add(i.item)));
   const box=$("chips");box.textContent="";[...set].slice(0,8).forEach(t=>{const b=el("button","chip",t);b.type="button";
   b.onclick=()=>{let ins=[...document.querySelectorAll(".irow .nm")];let tg=ins.find(i=>!i.value.trim());if(!tg)tg=addRow();tg.value=t;tg.parentNode.querySelector(".qt").focus()};box.append(b)});
   const dl=$("itemList");dl.textContent="";[...set].forEach(t=>{const o=document.createElement("option");o.value=t;dl.append(o)})}
@@ -229,7 +268,8 @@ function addRow(){const n=++rowN,d=el("div","irow");
   const a=document.createElement("input");a.className="nm";a.id="nm"+n;a.placeholder="물품 입력";a.setAttribute("aria-label","물품");
   const b=document.createElement("input");b.className="qt";b.id="qt"+n;b.type="number";b.min="1";b.value="1";b.setAttribute("aria-label","수량");
   const x=btn("×","x",()=>{if(document.querySelectorAll(".irow").length>1)d.remove();else{a.value="";b.value="1"}});x.setAttribute("aria-label","이 물품 빼기");
-  d.append(a,b,x);$("items").append(d);return a}
+  const h=el("div","ihint");h.hidden=true;
+  d.append(a,b,x,h);$("items").append(d);return a}
 function resetItems(){$("items").textContent="";addRow()}
 function itemsText(){return [...document.querySelectorAll(".irow")].map(r=>({n:r.querySelector(".nm").value.trim(),q:Math.max(1,parseInt(r.querySelector(".qt").value)||1)})).filter(i=>i.n).map(i=>i.n+" "+i.q).join("\n")}
 
@@ -299,7 +339,7 @@ function openEdit(id,k){editId=id;editKind=k;confirmId=null;render()}
 function say2(t,ok){const m=$("msg2");m.textContent=t;m.className="msg "+(ok?"ok":"err")}
 function creds(){const author=$("author").value,pin=$("pin").value.trim();if(!author||pin.length!==4){say2("담당자와 비밀번호를 먼저 넣어 주세요.",false);$("author").scrollIntoView({block:"center"});$("author").focus();return null}store("rent-author",author);return{author,pin}}
 
-async function apply(d){if(d&&d.entries){rows=d.entries;const s=$("author"),cur=s.value||load("rent-author")||"";s.textContent="";s.append(new Option("선택",""));(d.authors||[]).forEach(a=>s.append(new Option(a,a)));s.value=(d.authors||[]).includes(cur)?cur:"";chips();render();
+async function apply(d){if(d&&d.entries){rows=d.entries;stock=d.stock||[];const s=$("author"),cur=s.value||load("rent-author")||"";s.textContent="";s.append(new Option("선택",""));(d.authors||[]).forEach(a=>s.append(new Option(a,a)));s.value=(d.authors||[]).includes(cur)?cur:"";chips();render();renderStock();hints();
   $("status").textContent="최신 · "+new Date().toTimeString().slice(0,5)+" 기준";$("banner").hidden=true}}
 async function refresh(){try{const r=await fetch(API+"?t="+Date.now());const d=await r.json();if(!d.ok)throw 0;apply(d)}
   catch(e){$("status").textContent="연결 안 됨";const b=$("banner");b.hidden=false;b.textContent="대여장 저장소에 연결하지 못했어요. 잠시 후 새로고침해 주세요.";if(!rows.length)$("list").innerHTML='<div class="empty">불러오지 못했습니다.</div>'}}
@@ -311,8 +351,9 @@ async function act(o){const c=creds();if(!c)return;if(busy)return;busy=true;conf
 $("f").addEventListener("submit",async e=>{e.preventDefault();
   const data={kind:mode==="wait"?"대기":"바로 대여",items:itemsText(),use:$("use").value.trim(),who:$("who").value.trim(),dept:$("dept").value.trim(),phone:$("phone").value.trim(),out:$("out").value,due:$("due").value};
   if(!data.items||!data.use||!data.who||!data.dept||!data.phone||!data.out||!data.due){say(ERR.missing,false);return}
+  const ov=overMsg();if(ov){say(ov,false);return}
   $("save").disabled=true;
-  try{const d=await post({action:"add",data});if(!d.ok){say(ERR[d.error]||ERR.bad,false)}else{apply(d);["use","who","dept","phone","due"].forEach(k=>$(k).value="");resetItems();$("out").value=TODAY;say((data.kind==="대기"?"예약했습니다: ":"신청했습니다: ")+parse(data.items).map(i=>i.item+" "+i.qty+"개").join(", "),true);tab=data.kind==="대기"?"wait":"out";setTab()}}
+  try{const d=await post({action:"add",data});if(!d.ok){say(d.msg||ERR[d.error]||ERR.bad,false);if(d.error==="stock")refresh()}else{apply(d);["use","who","dept","phone","due"].forEach(k=>$(k).value="");resetItems();$("out").value=TODAY;say((data.kind==="대기"?"예약했습니다: ":"신청했습니다: ")+parse(data.items).map(i=>i.item+" "+i.qty+"개").join(", "),true);tab=data.kind==="대기"?"wait":"out";setTab()}}
   catch(err){say("저장하지 못했어요. 인터넷 연결을 확인해 주세요.",false)}finally{$("save").disabled=false}});
 function setTab(){$("tOut").setAttribute("aria-selected",tab==="out");$("tWait").setAttribute("aria-selected",tab==="wait");$("tDone").setAttribute("aria-selected",tab==="done");render()}
 $("tOut").onclick=()=>{tab="out";setTab()};$("tWait").onclick=()=>{tab="wait";setTab()};$("tDone").onclick=()=>{tab="done";setTab()};
@@ -343,6 +384,7 @@ function route(){const v=location.hash==="#admin"?"admin":"apply";document.body.
   if(v==="apply")$("navApply").setAttribute("aria-current","page");else $("navAdmin").setAttribute("aria-current","page")}
 window.addEventListener("hashchange",route);route();
 resetItems();$("addItem").onclick=()=>addRow().focus();
+$("items").addEventListener("input",hints);$("out").addEventListener("change",hints);$("due").addEventListener("change",hints);
 chips();refresh();setInterval(()=>{if(!document.hidden&&!busy)refresh()},60000);
 </script>
 </body>
