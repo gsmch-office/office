@@ -44,6 +44,15 @@ h1{font-size:23px;font-weight:700;margin:0}
 .ihint{grid-column:1/-1;font-size:12.5px;color:var(--good);margin:-2px 0 2px 2px}
 .ihint.over{color:var(--bad);font-weight:600}
 @media (max-width:520px){.stk.stk6{grid-template-columns:minmax(0,1fr) auto auto auto;font-size:13px}.stk6 .opt{display:none}}
+.pop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.pop[hidden]{display:none}
+.pop .box{background:var(--surface);border-radius:16px;max-width:400px;width:100%;padding:24px 22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:grid;gap:14px;text-align:center}
+.pop .ic{width:56px;height:56px;border-radius:50%;background:var(--good-soft);color:var(--good);font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto}
+.pop h3{margin:0;font-size:21px}
+.pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;text-align:left;background:var(--head);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15px}
+.pop dt{color:var(--muted)} .pop dd{margin:0;font-weight:600}
+.pop .warn{background:var(--warn-soft);color:#7a4508;border-radius:10px;padding:10px 12px;font-size:14.5px;font-weight:600}
+.pop .btn{width:100%}
 .view-apply .admin-only,.view-admin .apply-only,.view-apply .nav{display:none!important}
 .apply-wrap{max-width:560px;width:100%;margin:0 auto;display:grid;gap:12px}
 .apply-wrap .note{font-size:13px;color:var(--muted);text-align:center}
@@ -255,6 +264,17 @@ function hints(){const{from,to}=span_(),sum={};
 function overMsg(){const{from,to}=span_(),sum={};parse(itemsText()).forEach(i=>sum[i.item]=(sum[i.item]||0)+i.qty);
   return Object.keys(sum).map(k=>{const c=canFor(k,from,to);return c!=null&&sum[k]>c?k+"은(는) 그 기간에 "+c+unitOf(k)+"까지 빌릴 수 있어요":""}).filter(Boolean).join(" / ")}
 
+/* 신청 완료 팝업 (2026.12.16) */
+function showPop(d){let p=$("pop");if(!p){p=el("div","pop");p.id="pop";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");document.body.append(p);p.onclick=e=>{if(e.target===p)p.hidden=true}}
+  p.textContent="";const b=el("div","box"),w=d.kind==="대기";
+  b.append(el("div","ic","✓"),el("h3","",w?"예약되었습니다":"신청되었습니다"));
+  const dl=document.createElement("dl"),add=(k,v)=>dl.append(el("dt","",k),el("dd","",v));
+  add("대여 물품",parse(d.items).map(i=>i.item+" "+i.qty+unitOf(i.item)).join(", "));
+  add("대여자",d.who+(d.dept?" ("+d.dept+")":""));add("대여일",nice(d.out));add("반납 예정일",nice(d.due));b.append(dl);
+  b.append(el("div","warn","반납 예정일("+nice(d.due)+")을 꼭 지켜 주세요."),el("div","note","물품은 사무국에서 받아 가세요."));
+  const ok=btn("확인","btn",()=>{p.hidden=true});b.append(ok);p.append(b);p.hidden=false;ok.focus()}
+document.addEventListener("keydown",e=>{const p=$("pop");if(e.key==="Escape"&&p&&!p.hidden)p.hidden=true});
+
 function setMode(m){mode=m;$("mNow").setAttribute("aria-pressed",m==="now");$("mWait").setAttribute("aria-pressed",m==="wait");
   $("fTitle").textContent=m==="now"?"대여 신청":"예약 신청";$("lOut").textContent=m==="now"?"대여일":"대여일";$("save").textContent=m==="now"?"신청하기":"예약하기";if(m==="wait"&&$("out").value<=TODAY){const d=new Date();d.setDate(d.getDate()+1);$("out").value=ymd(d)}}
 $("mNow").onclick=()=>setMode("now");$("mWait").onclick=()=>setMode("wait");
@@ -353,7 +373,7 @@ $("f").addEventListener("submit",async e=>{e.preventDefault();
   if(!data.items||!data.use||!data.who||!data.dept||!data.phone||!data.out||!data.due){say(ERR.missing,false);return}
   const ov=overMsg();if(ov){say(ov,false);return}
   $("save").disabled=true;
-  try{const d=await post({action:"add",data});if(!d.ok){say(d.msg||ERR[d.error]||ERR.bad,false);if(d.error==="stock")refresh()}else{apply(d);["use","who","dept","phone","due"].forEach(k=>$(k).value="");resetItems();$("out").value=TODAY;say((data.kind==="대기"?"예약했습니다: ":"신청했습니다: ")+parse(data.items).map(i=>i.item+" "+i.qty+"개").join(", "),true);tab=data.kind==="대기"?"wait":"out";setTab()}}
+  try{const d=await post({action:"add",data});if(!d.ok){say(d.msg||ERR[d.error]||ERR.bad,false);if(d.error==="stock")refresh()}else{apply(d);["use","who","dept","phone","due"].forEach(k=>$(k).value="");resetItems();$("out").value=TODAY;say((data.kind==="대기"?"예약했습니다: ":"신청했습니다: ")+parse(data.items).map(i=>i.item+" "+i.qty+"개").join(", "),true);tab=data.kind==="대기"?"wait":"out";setTab();showPop(data)}}
   catch(err){say("저장하지 못했어요. 인터넷 연결을 확인해 주세요.",false)}finally{$("save").disabled=false}});
 function setTab(){$("tOut").setAttribute("aria-selected",tab==="out");$("tWait").setAttribute("aria-selected",tab==="wait");$("tDone").setAttribute("aria-selected",tab==="done");render()}
 $("tOut").onclick=()=>{tab="out";setTab()};$("tWait").onclick=()=>{tab="wait";setTab()};$("tDone").onclick=()=>{tab="done";setTab()};
