@@ -270,8 +270,8 @@ function showPop(d){let p=$("pop");if(!p){p=el("div","pop");p.id="pop";p.setAttr
   b.append(el("div","ic","✓"),el("h3","",w?"예약되었습니다":"신청되었습니다"));
   const dl=document.createElement("dl"),add=(k,v)=>dl.append(el("dt","",k),el("dd","",v));
   add("대여 물품",parse(d.items).map(i=>i.item+" "+i.qty+unitOf(i.item)).join(", "));
-  add("대여자",d.who+(d.dept?" ("+d.dept+")":""));add("대여일",nice(d.out));add("반납 예정일",nice(d.due));b.append(dl);
-  b.append(el("div","warn","반납 예정일("+nice(d.due)+")을 꼭 지켜 주세요."),el("div","note","물품은 사무국에서 받아 가세요."));
+  add("대여일",nice(d.out));add("반납 예정일",nice(d.due));b.append(dl);
+  b.append(el("div","warn","반납 예정일("+nice(d.due)+")을 꼭 지켜 주세요."));
   const ok=btn("확인","btn",()=>{p.hidden=true});b.append(ok);p.append(b);p.hidden=false;ok.focus()}
 document.addEventListener("keydown",e=>{const p=$("pop");if(e.key==="Escape"&&p&&!p.hidden)p.hidden=true});
 
