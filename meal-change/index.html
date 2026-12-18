@@ -104,7 +104,15 @@ td.n.add{color:var(--add)} td.n.cut{color:var(--cut)}
 tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 @media (prefers-reduced-motion:no-preference){.cell,.item{transition:background .15s}}
 </style>
-<style>:root{color-scheme:light}.wrap{zoom:var(--z,1)}@media (min-width:1000px){:root{--z:1.2}}.zoom{display:flex;gap:6px;align-items:center}.zoom button{padding:4px 10px;font-size:13px}.item .m.edit{color:var(--accent)}.notice[hidden]{display:none}.notice{background:var(--today);border:1px solid #E8C95A;border-radius:14px;padding:12px 16px;display:grid;gap:8px}.notice .nh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.notice .nh b{font-size:16px}.notice .nk{font-size:12.5px;color:var(--muted);margin-left:6px}.notice ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:220px;overflow:auto}.notice li{font-size:13.5px;cursor:pointer;border-radius:6px;padding:3px 6px}.notice li:hover{background:#FFEBA8}.notice li .tg{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff}.tg.n{background:var(--add)}.tg.u{background:var(--accent)}.tg.d{background:var(--cut)}.notice button{background:var(--accent);border-color:var(--accent);color:#fff}.chip.newc{box-shadow:inset 0 0 0 1.5px #D9A400}.nw{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#D9A400;border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px}@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}.td{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#E0452B;border-radius:4px;padding:0 5px;margin-left:5px;vertical-align:1px;animation:blink 1.1s ease-in-out infinite}.chip.tdc{box-shadow:inset 0 0 0 2px #E0452B;font-weight:700;animation:blink 1.1s ease-in-out infinite}tr.tdr td{background:#FFF0EC}.item.tdi{border-color:#E0452B;box-shadow:0 0 0 1px #E0452B}.todaycnt{font-size:12.5px;font-weight:700;color:#fff;background:#E0452B;border-radius:999px;padding:2px 10px;cursor:pointer;animation:blink 1.1s ease-in-out infinite}.todaycnt[hidden]{display:none}@media (prefers-reduced-motion:reduce){.td,.chip.tdc,.todaycnt{animation:none}}body{margin:0}.back{font-size:13px;color:var(--muted);text-decoration:none}.back:hover{color:var(--accent)}</style>
+<style>:root{color-scheme:light}.wrap{zoom:var(--z,1)}@media (min-width:1000px){:root{--z:1.2}}.zoom{display:flex;gap:6px;align-items:center}.zoom button{padding:4px 10px;font-size:13px}.item .m.edit{color:var(--accent)}.notice[hidden]{display:none}.notice{background:var(--today);border:1px solid #E8C95A;border-radius:14px;padding:12px 16px;display:grid;gap:8px}.notice .nh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.notice .nh b{font-size:16px}.notice .nk{font-size:12.5px;color:var(--muted);margin-left:6px}.notice ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:220px;overflow:auto}.notice li{font-size:13.5px;cursor:pointer;border-radius:6px;padding:3px 6px}.notice li:hover{background:#FFEBA8}.notice li .tg{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff}.tg.n{background:var(--add)}.tg.u{background:var(--accent)}.tg.d{background:var(--cut)}.notice button{background:var(--accent);border-color:var(--accent);color:#fff}.chip.newc{box-shadow:inset 0 0 0 1.5px #D9A400}.nw{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#D9A400;border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px}@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}.td{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#E0452B;border-radius:4px;padding:0 5px;margin-left:5px;vertical-align:1px;animation:blink 1.1s ease-in-out infinite}.chip.tdc{box-shadow:inset 0 0 0 2px #E0452B;font-weight:700;animation:blink 1.1s ease-in-out infinite}tr.tdr td{background:#FFF0EC}.item.tdi{border-color:#E0452B;box-shadow:0 0 0 1px #E0452B}.todaycnt{font-size:12.5px;font-weight:700;color:#fff;background:#E0452B;border-radius:999px;padding:2px 10px;cursor:pointer;animation:blink 1.1s ease-in-out infinite}.todaycnt[hidden]{display:none}@media (prefers-reduced-motion:reduce){.td,.chip.tdc,.todaycnt{animation:none}}body{margin:0}.back{font-size:13px;color:var(--muted);text-decoration:none}.back:hover{color:var(--accent)}
+.rep{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--soft);border-radius:10px;padding:10px}
+.rep[hidden],.rep [hidden]{display:none}.rep>label{width:170px}
+.rl{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-bottom:4px}
+.dowpick{display:flex;gap:4px}.dowpick input{position:absolute;opacity:0;pointer-events:none;width:1px}
+.dowpick label{display:block;width:38px;text-align:center;padding:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+.dowpick input:checked+label{background:var(--accent);border-color:var(--accent);color:#fff}
+.dowpick input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.repmsg{flex-basis:100%;font-size:13px;color:var(--accent);font-weight:500;min-height:0}.repmsg:empty{display:none}.repmsg.err{color:var(--cut)}</style>
 </head>
 <body>
 <div class="wrap">
@@ -127,7 +135,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
   <section class="panel" aria-labelledby="fh">
     <h3 id="fh">✏️ 식수 변경 입력</h3>
     <form id="f" autocomplete="off">
-      <label><span>날짜 <b style="color:var(--cut)">*</b></span><input type="date" id="fDate" required></label>
+      <label><span><span id="fDateL">날짜</span> <b style="color:var(--cut)">*</b></span><input type="date" id="fDate" required></label>
       <label><span>식사 <b style="color:var(--cut)">*</b></span><select id="fMeal" required><option value="" selected disabled>선택</option><option>조식</option><option>중식</option><option>석식</option></select></label>
       <div><span style="font-size:12.5px;color:var(--muted);font-weight:500">구분 <b style="color:var(--cut)">*</b></span>
         <div class="seg" role="radiogroup" aria-label="구분" style="margin-top:4px">
@@ -138,6 +146,12 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
       <label><span>인원 <b style="color:var(--cut)">*</b></span><input type="number" id="fCount" min="1" max="999" inputmode="numeric" placeholder="예: 12" required></label>
       <label class="wide"><span>부서 · 위원회 <b style="color:var(--cut)">*</b></span><input id="fDept" placeholder="직접 입력 (필수) 예: 교통국" required></label>
       <label class="wide"><span>메모 (선택)</span><input id="fMemo" placeholder="예: 행사로 도시락 대체"></label>
+      <div class="rep" id="repBox">
+        <label><span>🔁 반복</span><select id="fRep"><option value="">반복 안 함</option><option value="d">매일</option><option value="w">매주 (요일 선택)</option><option value="m">매달 (같은 날짜)</option></select></label>
+        <label id="repEndL" hidden><span>언제까지 <b style="color:var(--cut)">*</b></span><input type="date" id="fEnd"></label>
+        <div id="repDowL" hidden><span class="rl">요일 <b style="color:var(--cut)">*</b></span><div class="dowpick" id="repDow"></div></div>
+        <div class="repmsg" id="repMsg"></div>
+      </div>
       <label><span>작성자 <b style="color:var(--cut)">*</b></span><select id="fAuthor" required><option value="" selected disabled>선택</option></select></label>
       <label><span>비밀번호 <b style="color:var(--cut)">*</b></span><input type="password" id="fPin" inputmode="numeric" maxlength="4" placeholder="4자리" autocomplete="off" required></label>
       <button class="primary" id="fBtn" type="submit">일정표에 올리기</button>
@@ -282,7 +296,7 @@ function renderCal(){
     if(list.length){const dots=el("span",{class:"dots"});
       const a=list.filter(e=>e.kind!=="제외").reduce((t,e)=>t+e.count,0),r=list.filter(e=>e.kind==="제외").reduce((t,e)=>t+e.count,0);
       if(a)dots.appendChild(el("span",{class:"a"},"+"+a)); if(r)dots.appendChild(el("span",{class:"c"},"−"+r)); c.appendChild(dots)}
-    c.addEventListener("click",()=>{sel=s;if(!editId&&s>=today)$("fDate").value=s;render()});
+    c.addEventListener("click",()=>{sel=s;if(!editId&&s>=today){$("fDate").value=s;repUI()}render()});
     g.appendChild(c);
   }
 }
@@ -329,9 +343,45 @@ function renderMonth(){
 }
 function render(){renderTodayCnt();renderNotice();renderCal();renderDay();renderMonth()}
 
+/* ---- 반복 입력 ---- */
+const REP_MAX=120;
+DOW.forEach((d,i)=>{const p=$("repDow"); p.appendChild(el("input",{type:"checkbox",id:"rd"+i,value:String(i)})); p.appendChild(el("label",{for:"rd"+i,style:i===0?"color:var(--sun)":i===6?"color:var(--sat)":""},d))});
+const repOn=()=>!editId&&!!$("fRep").value;
+function repDates(){
+  const rep=$("fRep").value, s=$("fDate").value, e=$("fEnd").value;
+  if(!rep||editId)return s?[s]:[];
+  if(!s||!e||e<s)return [];
+  const out=[], d0=new Date(s+"T00:00:00"), end=new Date(e+"T00:00:00");
+  if(rep==="m"){const day=d0.getDate();
+    for(let i=0;i<=REP_MAX;i++){const d=new Date(d0.getFullYear(),d0.getMonth()+i,day); if(d>end)break; if(d.getDate()===day)out.push(ymd(d))}}
+  else{const dows=rep==="w"?[...$("repDow").querySelectorAll("input:checked")].map(x=>+x.value):null;
+    for(const d=new Date(d0);d<=end&&out.length<=REP_MAX;d.setDate(d.getDate()+1))if(!dows||dows.includes(d.getDay()))out.push(ymd(d))}
+  return out;
+}
+function repUI(){
+  const rep=$("fRep").value, on=repOn(), msg=$("repMsg");
+  $("repBox").hidden=!!editId; $("repEndL").hidden=!on; $("repDowL").hidden=!(on&&rep==="w");
+  $("fDateL").textContent=on?"시작일":"날짜"; $("fEnd").min=$("fDate").value||today;
+  if(on&&rep==="w"&&$("fDate").value&&!$("repDow").querySelector("input:checked"))$("rd"+new Date($("fDate").value+"T00:00:00").getDay()).checked=true;
+  $("fBtn").textContent=editId?"수정 저장":"일정표에 올리기"; dupKey="";
+  msg.className="repmsg"; msg.textContent="";
+  if(!on)return;
+  if(!$("fEnd").value){msg.textContent="👉 언제까지 반복할지 날짜를 골라 주세요.";return}
+  if($("fEnd").value<$("fDate").value){msg.className="repmsg err";msg.textContent="끝 날짜가 시작일보다 앞이에요.";return}
+  const ds=repDates();
+  if(!ds.length){msg.className="repmsg err";msg.textContent=rep==="w"?"요일을 하나 이상 골라 주세요.":"기간 안에 해당하는 날짜가 없어요.";return}
+  if(ds.length>REP_MAX){msg.className="repmsg err";msg.textContent=`한 번에 ${REP_MAX}건까지만 올릴 수 있어요. 기간을 줄여 주세요.`;return}
+  const sh=ds.slice(0,6).map(s=>fmtDay(s).replace("월 ","/").replace("일 "," ")).join(", ");
+  msg.textContent=`총 ${ds.length}건이 올라가요 → ${sh}${ds.length>6?" …":""}`;
+  $("fBtn").textContent=`${ds.length}건 한꺼번에 올리기`;
+}
+["fRep","fEnd","fDate"].forEach(id=>$(id).addEventListener("change",repUI));
+$("repDow").addEventListener("change",repUI);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
 /* ---- 수정 ---- */
 function startEdit(e){
-  editId=e.id; editOrig=e; dupKey="";
+  editId=e.id; editOrig=e; dupKey=""; repUI();
   $("fDate").min=e.date<today?e.date:today; $("fDate").value=e.date; $("fMeal").value=e.meal;
   (e.kind==="제외"?$("kCut"):$("kAdd")).checked=true; $("fCount").value=e.count; $("fDept").value=e.dept; $("fMemo").value=e.memo||"";
   $("fh").textContent="✏️ 수정 중 — 고친 뒤 [수정 저장]을 눌러 주세요"; $("fBtn").textContent="수정 저장"; $("fCancel").hidden=false;
@@ -341,6 +391,7 @@ function endEdit(){
   editId=null; editOrig=null; dupKey=""; $("fDate").min=today; if($("fDate").value<today)$("fDate").value=today;
   $("fh").textContent="✏️ 식수 변경 입력"; $("fBtn").textContent="일정표에 올리기"; $("fCancel").hidden=true;
   $("fCount").value=""; $("fMemo").value=""; $("fDept").value="";
+  $("fRep").value=""; $("fEnd").value=""; $("repDow").querySelectorAll("input").forEach(x=>x.checked=false); repUI();
 }
 $("fCancel").addEventListener("click",()=>{endEdit();$("fMsg").textContent="수정을 취소했어요."});
 
@@ -352,6 +403,30 @@ $("f").addEventListener("submit",async ev=>{
   if(!date||!meal||!kEl||!dept||!(count>0)||!author||!pin){m.className="formmsg err";m.textContent="메모를 빼고 모두 넣어 주세요. (날짜 · 식사 · 구분 · 인원 · 부서 · 작성자 · 비밀번호)";return}
   if(!/^\d{4}$/.test(pin)){m.className="formmsg err";m.textContent="비밀번호는 숫자 4자리예요.";$("fPin").focus();return}
   const kind=kEl.value;
+  if(repOn()){
+    if(date<today){m.className="formmsg err";m.textContent="시작일은 오늘 이후로 골라 주세요.";$("fDate").focus();return}
+    const ds=repDates();
+    if(!$("fEnd").value||!ds.length||ds.length>REP_MAX){m.className="formmsg err";m.textContent="반복 설정을 확인해 주세요. (언제까지 · 요일)";return}
+    const key="R|"+ds.join(",")+"|"+norm(dept), dd=ds.filter(s=>entries.some(e=>e.date===s&&norm(e.dept)===norm(dept)));
+    if(dd.length&&dupKey!==key){dupKey=key;m.className="formmsg err";m.textContent=`⚠️ ${dept} 내역이 이미 있는 날이 ${dd.length}일 있어요 (${dd.slice(0,4).map(fmtDay).join(", ")}${dd.length>4?" …":""}). 그래도 올리려면 한 번 더 눌러 주세요.`;$("fBtn").textContent="그래도 올리기";return}
+    const entryBase={meal,kind,count,dept,memo:$("fMemo").value.trim()};
+    $("fBtn").disabled=true; let done=0, fail=[];
+    try{
+      for(const s of ds){
+        m.className="formmsg"; m.textContent=`저장 중… ${done+1}/${ds.length} — 창을 닫지 마세요`;
+        let r=null;
+        for(let t=0;t<4;t++){try{r=await apiPost({action:"add",author,pin,entry:{...entryBase,date:s}})}catch(err){r={ok:false,error:"net"}} if(r.ok||(r.error!=="busy"&&r.error!=="net"))break; await sleep(1500)}
+        if(r.ok){done++;continue}
+        if(r.error==="pin"){m.className="formmsg err";m.textContent=ERR.pin+(done?` (${done}건은 이미 올라갔어요)`:"");$("fPin").focus();dupKey="";if(done)await refresh();repUI();return}
+        fail.push(s);
+      }
+      store("ms-author",author); sstore("ms-pin",pin); endEdit();
+      m.className=fail.length?"formmsg err":"formmsg";
+      m.textContent=`올렸어요: ${meal} ${kind==="제외"?"−":"+"}${count}명 · ${dept} — ${done}건`+(fail.length?` / 못 올린 날 ${fail.length}건: ${fail.map(fmtDay).join(", ")} (다시 입력해 주세요)`:"");
+      sel=ds[0]; const d=new Date(ds[0]+"T00:00:00"); view=new Date(d.getFullYear(),d.getMonth(),1); await refresh(); seenOwn(author);
+    }finally{$("fBtn").disabled=false}
+    return;
+  }
   if(date<today&&!(editId&&editOrig&&date===editOrig.date)){m.className="formmsg err";m.textContent="지난 날짜는 입력할 수 없어요. 오늘 이후 날짜를 골라 주세요.";$("fDate").focus();return}
   const key=date+"|"+norm(dept), dups=entries.filter(e=>e.id!==editId&&e.date===date&&norm(e.dept)===norm(dept));
   if(dups.length&&dupKey!==key){dupKey=key;m.className="formmsg err";m.textContent=`⚠️ ${fmtDay(date)} ${dept} 내역이 이미 ${dups.length}건 있어요 (${dups.map(e=>e.meal+" "+sign(e)).join(", ")}). 그래도 올리려면 한 번 더 눌러 주세요.`;$("fBtn").textContent=editId?"그래도 수정 저장":"그래도 올리기";return}
@@ -368,9 +443,9 @@ $("f").addEventListener("submit",async ev=>{
 $("fAuthor").addEventListener("change",()=>{store("ms-author",me());render()});
 $("prev").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
 $("next").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
-$("todayBtn").onclick=()=>{view=new Date();view.setDate(1);sel=today;if(!editId)$("fDate").value=today;render()};
+$("todayBtn").onclick=()=>{view=new Date();view.setDate(1);sel=today;if(!editId){$("fDate").value=today;repUI()}render()};
 
-$("fDate").value=today; $("fDate").min=today; $("fPin").value=sload("ms-pin")||"";
+$("fDate").value=today; $("fDate").min=today; $("fPin").value=sload("ms-pin")||""; repUI();
 const zs=load("ms-zoom"); if(zs)document.documentElement.style.setProperty("--z",zs);
 const zget=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z"))||1;
 const zset=v=>{v=Math.min(1.8,Math.max(0.8,Math.round(v*10)/10));document.documentElement.style.setProperty("--z",v);store("ms-zoom",String(v))};
