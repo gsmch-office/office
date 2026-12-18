@@ -79,6 +79,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .sub{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:-6px}
 .items{display:grid;gap:6px}
 .irow{display:grid;grid-template-columns:minmax(0,1fr) 80px 40px;gap:6px;align-items:center}
+.irow select{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 8px;height:40px;width:100%;min-width:0}
+.irow .nm2{grid-column:1/-1}
 .irow .x{font:inherit;height:40px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;cursor:pointer}
 .add{font:inherit;font-size:13px;justify-self:start;background:none;border:1px dashed var(--accent);color:var(--accent);border-radius:7px;padding:4px 10px;cursor:pointer}
 .msg.ok{color:var(--good)} .msg.err{color:var(--bad)}
@@ -125,6 +127,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .rq .rqi{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .edit .rq input[type=number]{flex:0 0 64px;width:64px;height:32px}
 .edit .rq input[type=checkbox]{flex:none;width:16px;height:16px}
+.fix{grid-column:1/-1;background:var(--accent-soft);border-radius:10px;padding:12px;display:grid;gap:10px}
+.fix .fh{font-weight:700;font-size:14px;color:var(--accent)}
+.fix .items .irow input,.fix .items .irow select,.fix .g2 input{background:var(--surface)}
+.fix .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.fix .g2 label{font-size:12.5px}
+.fix .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fix .warnx{font-size:13px;color:var(--bad);font-weight:600}
 .staff{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end}
 .staff .row2{flex:1 1 320px;max-width:420px}
 .staff .t{flex:1 1 220px}
@@ -192,7 +201,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     </div>
 
     <div class="staff admin-only">
-      <div class="t"><h2 style="margin-bottom:4px">담당자 확인</h2>반납 처리 · 비고 · 대여 시작 · 삭제는 담당자만 할 수 있어요.<br><span class="status" id="status">불러오는 중…</span></div>
+      <div class="t"><h2 style="margin-bottom:4px">담당자 확인</h2>반납 처리 · 수정 · 비고 · 대여 시작 · 삭제는 담당자만 할 수 있어요.<br><span class="status" id="status">불러오는 중…</span></div>
       <div class="row2">
         <label for="author">담당자<select id="author"><option value="">선택</option></select></label>
         <label for="pin">비밀번호<input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리"></label>
@@ -200,7 +209,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <div class="msg" id="msg2" role="status" style="flex-basis:100%"></div>
     </div>
 
-    <section class="stock admin-only" id="stockBox2" hidden><h2>물품 현황 <span class="tip">(전체 수량은 구글 시트 「물품목록」 탭에서 고쳐요)</span></h2><div class="stk stk6" id="stk2"></div></section>
+    <section class="stock admin-only" id="stockBox2" hidden><h2>물품 현황 <span class="tip">(보유 수량은 그대로, 빌려가면 「대여 중」이 늘고 「빌릴 수 있음」이 줄어요 · 보유 수량은 구글 시트 「물품목록」 탭에서 고쳐요)</span></h2><div class="stk stk6" id="stk2"></div></section>
 
     <section class="admin-only">
       <div class="listhead">
@@ -249,14 +258,14 @@ function canFor(item,from,to){const s=stock.find(x=>x.item===item);if(!s||s.tota
 function canCell(s){const c=canFor(s.item,TODAY,TODAY),u=s.unit||"개";if(c==null)return el("span","n","—");return el("span","n can"+(c===0?" zero":c<=s.total*0.2?" low":""),c+u)}
 function renderStock(){const a=$("stk"),b=$("stk2");a.textContent="";b.textContent="";$("stockBox").hidden=$("stockBox2").hidden=!stock.length;
   a.append(el("span","h","물품"),el("span","h n","전체"),el("span","h n","지금 빌릴 수 있음"));
-  [["물품",""],["보관 위치"," opt"],["전체"," n"],["대여 중"," n"],["예약"," n opt"],["빌릴 수 있음"," n"]].forEach(([t,c])=>b.append(el("span","h"+c,t)));
+  [["물품",""],["보관 위치"," opt"],["보유(전체)"," n"],["대여 중"," n"],["예약"," n opt"],["빌릴 수 있음"," n"]].forEach(([t,c])=>b.append(el("span","h"+c,t)));
   stock.forEach(s=>{const u=s.unit||"개",tot=s.total==null?"미입력":s.total+u;
     a.append(el("span","",s.item),el("span","n",tot),canCell(s));
     b.append(el("span","",s.item),el("span","opt",s.place||"—"),el("span","n",tot),el("span","n",sumSt(s.item,"대여 중")+u),el("span","n opt",sumSt(s.item,"대기")+u),canCell(s))})}
 function span_(){const from=$("out").value||TODAY;return{from,to:$("due").value&&$("due").value>=from?$("due").value:from}}
 function hints(){const{from,to}=span_(),sum={};
-  document.querySelectorAll(".irow").forEach(r=>{const n=r.querySelector(".nm").value.trim(),q=Math.max(1,parseInt(r.querySelector(".qt").value)||1);if(n)sum[n]=(sum[n]||0)+q});
-  document.querySelectorAll(".irow").forEach(r=>{const h=r.querySelector(".ihint");if(!h)return;const n=r.querySelector(".nm").value.trim(),c=n?canFor(n,from,to):null;
+  document.querySelectorAll("#items .irow").forEach(r=>{const n=nmOf(r),q=Math.max(1,parseInt(r.querySelector(".qt").value)||1);if(n)sum[n]=(sum[n]||0)+q});
+  document.querySelectorAll("#items .irow").forEach(r=>{const h=r.querySelector(".ihint");if(!h)return;const n=nmOf(r),c=n?canFor(n,from,to):null;
     if(c==null){h.hidden=true;return}const s=stock.find(x=>x.item===n),u=s.unit||"개";h.hidden=false;
     const when=$("due").value?"그 기간에":"대여일에";
     if(sum[n]>c){h.className="ihint over";h.textContent="⚠ "+when+" 빌릴 수 있는 수량은 "+c+u+"이에요 (전체 "+s.total+u+")"}
@@ -281,17 +290,30 @@ $("mNow").onclick=()=>setMode("now");$("mWait").onclick=()=>setMode("wait");
 
 function chips(){const set=new Set(["테이블보","볼펜"]);stock.forEach(s=>set.add(s.item));rows.forEach(r=>parse(r.items).forEach(i=>set.add(i.item)));
   const box=$("chips");box.textContent="";[...set].slice(0,8).forEach(t=>{const b=el("button","chip",t);b.type="button";
-  b.onclick=()=>{let ins=[...document.querySelectorAll(".irow .nm")];let tg=ins.find(i=>!i.value.trim());if(!tg)tg=addRow();tg.value=t;tg.parentNode.querySelector(".qt").focus()};box.append(b)});
+  b.onclick=()=>{let ins=[...document.querySelectorAll("#items .irow .nm")];let tg=ins.find(i=>!i.value);if(!tg)tg=addRow();if(![...tg.options].some(o=>o.value===t))fillSel(tg,[t]);tg.value=t;tg.parentNode.querySelector(".nm2").hidden=true;tg.parentNode.querySelector(".qt").focus();hints()};box.append(b)});
+  document.querySelectorAll("#items .irow .nm").forEach(x=>fillSel(x));
   const dl=$("itemList");dl.textContent="";[...set].forEach(t=>{const o=document.createElement("option");o.value=t;dl.append(o)})}
 let rowN=0;
-function addRow(){const n=++rowN,d=el("div","irow");
-  const a=document.createElement("input");a.className="nm";a.id="nm"+n;a.placeholder="물품 입력";a.setAttribute("aria-label","물품");
-  const b=document.createElement("input");b.className="qt";b.id="qt"+n;b.type="number";b.min="1";b.value="1";b.setAttribute("aria-label","수량");
-  const x=btn("×","x",()=>{if(document.querySelectorAll(".irow").length>1)d.remove();else{a.value="";b.value="1"}});x.setAttribute("aria-label","이 물품 빼기");
-  const h=el("div","ihint");h.hidden=true;
-  d.append(a,b,x,h);$("items").append(d);return a}
+/* 물품 고르기 (2026.12.18): 물품 칸은 목록에서 고르기 — 숫자·용도가 물품 이름으로 잘못 들어가지 않게 */
+const ETC="__etc";
+function fillSel(sel,extra){const cur=sel.value;sel.textContent="";sel.append(new Option("물품 선택",""));
+  const names=stock.map(s=>s.item);(extra||[]).forEach(n=>{if(n&&!names.includes(n))names.push(n)});
+  names.forEach(n=>sel.append(new Option(n,n)));sel.append(new Option("기타 (직접 입력)",ETC));
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+function nmOf(r){const s=r.querySelector(".nm");return s.value===ETC?r.querySelector(".nm2").value.trim():s.value}
+function mkRow(box,cls,name,qty,onch){const n=++rowN,d=el("div","irow");
+  const a=document.createElement("select");a.className="nm";a.id="nm"+n;a.setAttribute("aria-label","물품");fillSel(a,name?[name]:[]);
+  const t=document.createElement("input");t.className="nm2";t.placeholder="물품 이름 (예: 이젤)";t.setAttribute("aria-label","물품 이름");t.hidden=true;
+  const b=document.createElement("input");b.className="qt";b.id="qt"+n;b.type="number";b.min="1";b.value=String(qty||1);b.setAttribute("aria-label","수량");
+  if(name)a.value=name;
+  a.onchange=()=>{t.hidden=a.value!==ETC;if(!t.hidden)t.focus();if(onch)onch()};
+  const x=btn("×","x",()=>{if(box.querySelectorAll(".irow").length>1)d.remove();else{a.value="";t.value="";t.hidden=true;b.value="1"}if(onch)onch()});x.setAttribute("aria-label","이 물품 빼기");
+  d.append(a,b,x,t);if(cls){const h=el("div",cls);h.hidden=true;d.append(h)}box.append(d);return a}
+function addRow(){return mkRow($("items"),"ihint","",1,hints)}
 function resetItems(){$("items").textContent="";addRow()}
-function itemsText(){return [...document.querySelectorAll(".irow")].map(r=>({n:r.querySelector(".nm").value.trim(),q:Math.max(1,parseInt(r.querySelector(".qt").value)||1)})).filter(i=>i.n).map(i=>i.n+" "+i.q).join("\n")}
+function rowsText(box){return [...box.querySelectorAll(".irow")].map(r=>({n:nmOf(r),q:Math.max(1,parseInt(r.querySelector(".qt").value)||1)})).filter(i=>i.n).map(i=>i.n+" "+i.q).join("\n")}
+function itemsText(){return rowsText($("items"))}
+const badName=t=>parse(t).find(i=>/^[\d\s.,]+$/.test(i.item));
 
 function status(r){
   if(r.status==="반납 신고")return{cls:"rep",txt:"반납 신고"+(r.returned?" "+r.returned.slice(5).replace("-","."):"")};
@@ -337,12 +359,14 @@ function render(){
       else if(r.status==="대여 중")a.append(btn("반납 처리","ghost ok",()=>openEdit(r.id,"return")));
       else if(r.status==="반납 신고")a.append(btn("반납 확인","ghost ok",()=>openEdit(r.id,"return")));
       else a.append(btn("대여 중으로","ghost",()=>act({action:"status",id:r.id,status:"대여 중"})));
+      if(r.status!=="반납 완료")a.append(btn("수정","ghost",()=>openEdit(r.id,"fix")));
       a.append(btn("비고","ghost",()=>openEdit(r.id,"note")));
       a.append(btn("삭제","ghost del",()=>{confirmId=r.id;render()}));
     }
     row.append(a);
     if(r.note||r.author||r.rlog){const m=el("div","memo");m.textContent=[r.rlog?"반납 기록: "+r.rlog.split("\n").map(l=>l.slice(5).replace("-",".")).join(" / "):"",r.note?"비고: "+r.note:"",r.author&&r.status==="반납 완료"?"회수 담당: "+r.author:"",r.status==="반납 신고"?"본인이 반납 신고함 → 물품 확인 후 [반납 확인]":""].filter(Boolean).join("  ·  ");if(m.textContent)row.append(m)}
-    if(editId===r.id){const ed=el("div","edit");const inp=document.createElement("input");inp.id="noteIn";inp.value=r.note||"";inp.placeholder=editKind==="return"?"비고 (예: 2장 오염, 1장 덜 들어옴)":"비고 입력";
+    if(editId===r.id&&editKind==="fix"){row.append(fixBox(r))}
+    else if(editId===r.id){const ed=el("div","edit");const inp=document.createElement("input");inp.id="noteIn";inp.value=r.note||"";inp.placeholder=editKind==="return"?"비고 (예: 2장 오염, 1장 덜 들어옴)":"비고 입력";
       if(editKind==="return"){const qs=[],g=el("div","rq");g.append(el("b","","돌려받은 수량"));
         remain(r).filter(i=>i.qty>0).forEach(i=>{const w=el("label","rqi"),n=document.createElement("input");n.type="number";n.min="0";n.max=String(i.qty);n.value=String(i.qty);n.setAttribute("aria-label",i.item+" 돌려받은 수량");qs.push([i.item,n]);w.append(document.createTextNode(i.item+" "),n,document.createTextNode(" / "+i.qty+"개"));g.append(w)});
         const lw=el("label","rqi"),lost=document.createElement("input");lost.type="checkbox";lw.append(lost,document.createTextNode(" 못 받은 나머지는 분실·파손으로 처리"));g.append(lw);ed.append(g);
@@ -353,6 +377,26 @@ function render(){
   }
 }
 
+/* 담당자 수정 창 (2026.12.18): 물품·수량·용도·대여자·부서·대여일·반납 예정일 */
+function fixBox(r){const f=el("div","fix");f.append(el("div","fh","✏️ 신청 내용 수정"+(r.status==="대기"?" (예약)":"")));
+  const box=el("div","items");parse(r.items).forEach(i=>mkRow(box,"",i.item,i.qty,chk));f.append(box);
+  const add=el("button","add","+ 물품 추가");add.type="button";add.onclick=()=>{mkRow(box,"","",1,chk);chk()};f.append(add);
+  const g=el("div","g2"),inp=(k,lab,v,type)=>{const l=el("label","",lab),i=document.createElement("input");i.value=v||"";if(type)i.type=type;i.dataset.k=k;i.oninput=chk;l.append(i);g.append(l);return i};
+  let I=null;I={use:inp("use","용도",r.use),who:inp("who","대여자",r.who),dept:inp("dept","부서",r.dept),out:inp("out","대여일",r.out,"date"),due:inp("due","반납 예정일",r.due,"date")};f.append(g);
+  if(r.rlog)f.append(el("div","warnx","※ 부분 반납 기록이 있는 건이에요. 수량을 바꾸면 남은 수량도 다시 계산돼요."));
+  const w=el("div","warnx");w.hidden=true;f.append(w);
+  function chk(){if(!I)return;const t=rowsText(box),from=I.out.value||TODAY,to=I.due.value&&I.due.value>=from?I.due.value:from,sum={};
+    parse(t).forEach(i=>sum[i.item]=(sum[i.item]||0)+i.qty);const mine={};if(r.status==="대여 중"||r.status==="대기")remain(r).forEach(x=>mine[x.item]=(mine[x.item]||0)+x.qty);
+    const ms=Object.keys(sum).map(k=>{const c=canFor(k,from,to);if(c==null)return"";const cap=c+(mine[k]||0);return sum[k]>cap?k+" 그 기간 빌릴 수 있는 수량 "+cap+unitOf(k)+" 초과":""}).filter(Boolean);
+    w.hidden=!ms.length;w.textContent=ms.length?"⚠ "+ms.join(" / ")+" (그래도 저장은 돼요)":""}
+  const bar=el("div","bar");
+  bar.append(btn("수정 저장","ghost ok",()=>{const items=rowsText(box);
+    if(!items){say2("물품을 하나 이상 골라 주세요.",false);return}if(badName(items)){say2("물품 이름에 숫자만 넣을 수 없어요.",false);return}
+    if(!I.who.value.trim()||!I.out.value||!I.due.value){say2("대여자·대여일·반납 예정일을 채워 주세요.",false);return}
+    if(I.due.value<I.out.value){say2("반납 예정일이 대여일보다 앞이에요.",false);return}
+    act({action:"update",id:r.id,data:{items,use:I.use.value.trim(),who:I.who.value.trim(),dept:I.dept.value.trim(),out:I.out.value,due:I.due.value}})}),
+    btn("취소","ghost",()=>{editId=null;render()}));
+  f.append(bar);box.addEventListener("input",chk);box.addEventListener("change",chk);setTimeout(chk,0);return f}
 function say(t,ok){const m=$("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err")}
 const ERR={pin:"담당자 또는 비밀번호가 맞지 않아요.",missing:"빈 칸을 모두 채워 주세요.",not_found:"이미 지워진 기록이에요. 새로고침했어요.",busy:"다른 분이 저장 중이에요. 잠시 후 다시 눌러 주세요.",zero:"돌려받은 수량을 넣어 주세요.",bad:"요청을 처리하지 못했어요."};
 function openEdit(id,k){editId=id;editKind=k;confirmId=null;render()}
@@ -370,7 +414,8 @@ async function act(o){const c=creds();if(!c)return;if(busy)return;busy=true;conf
 
 $("f").addEventListener("submit",async e=>{e.preventDefault();
   const data={kind:mode==="wait"?"대기":"바로 대여",items:itemsText(),use:$("use").value.trim(),who:$("who").value.trim(),dept:$("dept").value.trim(),phone:$("phone").value.trim(),out:$("out").value,due:$("due").value};
-  if(!data.items||!data.use||!data.who||!data.dept||!data.phone||!data.out||!data.due){say(ERR.missing,false);return}
+  if(!data.items||!data.use||!data.who||!data.dept||!data.phone||!data.out||!data.due){say(data.items?ERR.missing:"물품을 골라 주세요.",false);return}
+  {const b=badName(data.items);if(b){say("물품 이름에 숫자만 넣을 수 없어요. 물품을 목록에서 골라 주세요.",false);return}}
   const ov=overMsg();if(ov){say(ov,false);return}
   $("save").disabled=true;
   try{const d=await post({action:"add",data});if(!d.ok){say(d.msg||ERR[d.error]||ERR.bad,false);if(d.error==="stock")refresh()}else{apply(d);["use","who","dept","phone","due"].forEach(k=>$(k).value="");resetItems();$("out").value=TODAY;say((data.kind==="대기"?"예약했습니다: ":"신청했습니다: ")+parse(data.items).map(i=>i.item+" "+i.qty+"개").join(", "),true);tab=data.kind==="대기"?"wait":"out";setTab();showPop(data)}}
@@ -405,7 +450,7 @@ function route(){const v=location.hash==="#admin"?"admin":"apply";document.body.
 window.addEventListener("hashchange",route);route();
 resetItems();$("addItem").onclick=()=>addRow().focus();
 $("items").addEventListener("input",hints);$("out").addEventListener("change",hints);$("due").addEventListener("change",hints);
-chips();refresh();setInterval(()=>{if(!document.hidden&&!busy)refresh()},60000);
+chips();refresh();setInterval(()=>{if(!document.hidden&&!busy&&!editId)refresh()},60000);
 </script>
 </body>
 </html>
